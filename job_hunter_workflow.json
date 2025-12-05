@@ -1,0 +1,626 @@
+{
+    "name": "Job_Hunter",
+    "nodes": [
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                -1248,
+                256
+            ],
+            "id": "8b3fbe6a-df41-4eef-9784-e6c2a5352d6c",
+            "name": "When clicking ‘Execute workflow’"
+        },
+        {
+            "parameters": {
+                "numberInputs": 3
+            },
+            "type": "n8n-nodes-base.merge",
+            "typeVersion": 3.2,
+            "position": [
+                -400,
+                48
+            ],
+            "id": "075314f3-6270-4e5b-a939-37ceddd06e7c",
+            "name": "Merge"
+        },
+        {
+            "parameters": {
+                "operation": "findOneAndUpdate",
+                "collection": "job_offers",
+                "fields": "={{ Object.keys($json).join(',') }}",
+                "upsert": true,
+                "options": {}
+            },
+            "type": "n8n-nodes-base.mongoDb",
+            "typeVersion": 1.2,
+            "position": [
+                992,
+                80
+            ],
+            "id": "0872befe-281b-4a9d-96f6-b8ff5a100c9d",
+            "name": "Find and update documents",
+            "credentials": {
+                "mongoDb": {
+                    "id": "ZbEHGsyAdPFWYpeD",
+                    "name": "MongoDB account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "={{ $json.title }}{{ $json.salary }}{{ $json.source }}{{ $json.link }}{{ $json.snippet }}",
+                "hasOutputParser": true,
+                "messages": {
+                    "messageValues": [
+                        {
+                            "message": "Eres un Reclutador Técnico Senior experto en filtrar ofertas para un perfil Junior/Mid de Ingeniería de Datos y DevOps.\nTu objetivo es analizar la descripción de una oferta de trabajo y determinar si es adecuada para el candidato. Responde siempre en español.\n\n**Perfil del Candidato:**\n[INSERT YOUR PROFILE JSON HERE]\n(See 'prompt_for_profile_with_AI.md' in the repository for instructions on how to generate this anonymous profile)\n\nYOUR TASK: Evaluate the job offer below.\n- IGNORE \"years of experience\" if the stack matches.\n- Value \"Fast Delivery\" and \"AI Adaptability\".\n- If the role is \"Senior\" but the stack is perfect, give it a chance (score ~60-70).\n- If the role is \"Junior/Mid\" and stack matches, score high (85+)."
+                        }
+                    ]
+                },
+                "batching": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.7,
+            "position": [
+                352,
+                80
+            ],
+            "id": "12a9aa20-91e2-4c50-9821-d626ab8ff399",
+            "name": "Basic LLM Chain",
+            "retryOnFail": true,
+            "waitBetweenTries": 5000
+        },
+        {
+            "parameters": {
+                "modelName": "models/gemini-2.5-flash-lite",
+                "options": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1,
+            "position": [
+                352,
+                272
+            ],
+            "id": "3d4c5915-8826-449b-943b-e6771cc8ceca",
+            "name": "Google Gemini Chat Model",
+            "credentials": {
+                "googlePalmApi": {
+                    "id": "PmSeUPZgmoLKssn1",
+                    "name": "Google Gemini(PaLM) Api account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "schemaType": "manual",
+                "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"analysis\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"score\": {\n          \"type\": \"number\",\n          \"description\": \"Score 0-100 based on fit (Delivery Capacity)\"\n        },\n        \"seniority\": {\n          \"type\": \"string\",\n          \"enum\": [\"Junior\", \"Mid\", \"Senior\", \"Lead\", \"Unknown\"],\n          \"description\": \"Required experience level\"\n        },\n        \"is_relevant\": {\n          \"type\": \"boolean\",\n          \"description\": \"True if the candidate should apply, False otherwise\"\n        },\n        \"reasoning\": {\n          \"type\": \"string\",\n          \"description\": \"Brief justification in Spanish (1 sentence)\"\n        }\n      },\n      \"required\": [\"score\", \"seniority\", \"is_relevant\", \"reasoning\"]\n    },\n    \"tech_stack\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"required\": {\n          \"type\": \"array\",\n          \"items\": { \"type\": \"string\" },\n          \"description\": \"List of required technologies found\"\n        },\n        \"nice_to_have\": {\n          \"type\": \"array\",\n          \"items\": { \"type\": \"string\" },\n          \"description\": \"List of nice-to-have technologies\"\n        }\n      },\n      \"required\": [\"required\", \"nice_to_have\"]\n    }\n  },\n  \"required\": [\"analysis\", \"tech_stack\"]\n}"
+            },
+            "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+            "typeVersion": 1.3,
+            "position": [
+                496,
+                272
+            ],
+            "id": "80a82807-dc8c-4c1b-85c9-70009e59daae",
+            "name": "Structured Output Parser"
+        },
+        {
+            "parameters": {
+                "fieldToSplitOut": "={{ Object.keys($json).join(',') }}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.splitOut",
+            "typeVersion": 1,
+            "position": [
+                -208,
+                64
+            ],
+            "id": "c4ecde51-906b-484b-a16a-092a581299a7",
+            "name": "Ofertas"
+        },
+        {
+            "parameters": {
+                "collection": "job_offers",
+                "options": {},
+                "query": "={\"id\": {\"$in\": [{{ $json.id }}]}}"
+            },
+            "type": "n8n-nodes-base.mongoDb",
+            "typeVersion": 1.2,
+            "position": [
+                -32,
+                224
+            ],
+            "id": "f8ed2b3d-f0b0-4e2d-988b-546a14794d43",
+            "name": "Find existing jobs",
+            "credentials": {
+                "mongoDb": {
+                    "id": "ZbEHGsyAdPFWYpeD",
+                    "name": "MongoDB account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "mode": "combine",
+                "fieldsToMatchString": "id",
+                "joinMode": "keepNonMatches",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.merge",
+            "typeVersion": 3.2,
+            "position": [
+                128,
+                80
+            ],
+            "id": "448ca0ed-1830-4a5c-91ab-20e45e2d0cc7",
+            "name": "Filter existing jobs"
+        },
+        {
+            "parameters": {
+                "jsCode": "// Este código iría en un nodo \"Code\" conectado DIRECTAMENTE al HTTP Request\nconst response = items[0].json;\nconst allJobs = response.jobs || []; \n// --- CONFIGURACIÓN DE FILTROS ---\n// 1. LISTA DE INCLUSIÓN (Whitelist)\n// La oferta DEBE contener al menos una de estas palabras para ser aceptada.\n// Útil para asegurar que si buscas \"Remote\", la oferta sea realmente de lo que quieres (ej. \"Data\", \"Cloud\").\nconst requiredKeywords = [];\n// 2. LISTA DE EXCLUSIÓN (Blacklist)\n// La oferta será rechazada si contiene cualquiera de estas palabras.\nconst excludedKeywords = [\n    'senior', 'sr.', 'lead', 'head', 'principal', 'director', 'vp', 'ruby', 'php', '.net' // Tech stacks you definitely don't want\n];\n// 3. FILTRO DE UBICACIÓN (Opcional)\nconst validLocations = ['remote', 'remoto', 'valencia', 'spain', 'españa'];\n// --- LÓGICA DE PROCESAMIENTO ---\nconst filteredJobs = allJobs.filter(job => {\n    // Normalizamos texto a minúsculas para comparar\n    const title = (job.title || \"\").toLowerCase();\n    const snippet = (job.snippet || \"\").toLowerCase();\n    const location = (job.location || \"\").toLowerCase();\n    // Buscamos en título y descripción  \n    const fullText = title + \" \" + snippet; \n    // A. CHEQUEO DE EXCLUSIÓN (Blacklist)\n    // Si contiene alguna palabra prohibida en el TÍTULO, se descarta.\n    const hasExcluded = excludedKeywords.some(word => title.includes(word.toLowerCase()));\n    if (hasExcluded) return false;\n    // B. CHEQUEO DE INCLUSIÓN (Whitelist)\n    // Debe contener al menos una palabra requerida en el TÍTULO o SNIPPET.\n    if (requiredKeywords.length > 0) {\n        const hasRequired = requiredKeywords.some(word => fullText.includes(word.toLowerCase()));\n        if (!hasRequired) return false;\n    }\n    // C. CHEQUEO DE UBICACIÓN\n    // Si quieres ser estricto con la ubicación, descomenta las siguientes líneas:\n    /*\n    const isLocationValid = validLocations.some(loc => location.includes(loc));\n    const isRemoteInText = fullText.includes('remote') || fullText.includes('remoto');\n    if (!isLocationValid && !isRemoteInText) return false;\n    */\n    return true; // Pasó todos los filtros\n});\n// Devolvemos items individuales\nreturn filteredJobs.map(job => ({ json: job }));"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                -688,
+                -128
+            ],
+            "id": "ee247ccb-174a-46b7-a467-28c222cea1d0",
+            "name": "Keywords filter for Spain"
+        },
+        {
+            "parameters": {
+                "jsCode": "// Este código iría en un nodo \"Code\" conectado DIRECTAMENTE al HTTP Request\nconst response = items[0].json;\nconst allJobs = response.jobs || []; \n// --- CONFIGURACIÓN DE FILTROS ---\n// 1. LISTA DE INCLUSIÓN (Whitelist)\n// La oferta DEBE contener al menos una de estas palabras para ser aceptada.\n// Útil para asegurar que si buscas \"Remote\", la oferta sea realmente de lo que quieres (ej. \"Data\", \"Cloud\").\nconst requiredKeywords = [\n    'data'\n];\n// 2. LISTA DE EXCLUSIÓN (Blacklist)\n// La oferta será rechazada si contiene cualquiera de estas palabras.\nconst excludedKeywords = [ \n    'director',\n    // 'manager' // Cuidado: si excluyes \"manager\", bloquearás \"Project Manager\" a menos que uses lógica extra.\n];\n// 3. FILTRO DE UBICACIÓN (Opcional)\nconst validLocations = ['remote', 'remoto', 'valencia', 'spain', 'españa'];\n// --- LÓGICA DE PROCESAMIENTO ---\nconst filteredJobs = allJobs.filter(job => {\n    // Normalizamos texto a minúsculas para comparar\n    const title = (job.title || \"\").toLowerCase();\n    const snippet = (job.snippet || \"\").toLowerCase();\n    const location = (job.location || \"\").toLowerCase();\n    // Buscamos en título y descripción  \n    const fullText = title + \" \" + snippet; \n    // A. CHEQUEO DE EXCLUSIÓN (Blacklist)\n    // Si contiene alguna palabra prohibida en el TÍTULO, se descarta.\n    const hasExcluded = excludedKeywords.some(word => title.includes(word.toLowerCase()));\n    if (hasExcluded) return false;\n    // B. CHEQUEO DE INCLUSIÓN (Whitelist)\n    // Debe contener al menos una palabra requerida en el TÍTULO o SNIPPET.\n    if (requiredKeywords.length > 0) {\n        const hasRequired = requiredKeywords.some(word => fullText.includes(word.toLowerCase()));\n        if (!hasRequired) return false;\n    }\n    // C. CHEQUEO DE UBICACIÓN\n    // Si quieres ser estricto con la ubicación, descomenta las siguientes líneas:\n    /*\n    const isLocationValid = validLocations.some(loc => location.includes(loc));\n    const isRemoteInText = fullText.includes('remote') || fullText.includes('remoto');\n    if (!isLocationValid && !isRemoteInText) return false;\n    */\n    return true; // Pasó todos los filtros\n});\n// Devolvemos items individuales\nreturn filteredJobs.map(job => ({ json: job }));"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                -688,
+                64
+            ],
+            "id": "811dc80a-4e91-48a8-9622-df50694fa716",
+            "name": "Keywords filter for Germany"
+        },
+        {
+            "parameters": {
+                "jsCode": "// Este código iría en un nodo \"Code\" conectado DIRECTAMENTE al HTTP Request\nconst response = items[0].json;\nconst allJobs = response.jobs || []; \n// --- CONFIGURACIÓN DE FILTROS ---\n// 1. LISTA DE INCLUSIÓN (Whitelist)\n// La oferta DEBE contener al menos una de estas palabras para ser aceptada.\n// Útil para asegurar que si buscas \"Remote\", la oferta sea realmente de lo que quieres (ej. \"Data\", \"Cloud\").\nconst requiredKeywords = [\n    'data'\n];\n// 2. LISTA DE EXCLUSIÓN (Blacklist)\n// La oferta será rechazada si contiene cualquiera de estas palabras.\nconst excludedKeywords = [ \n    'director',\n    // 'manager' // Cuidado: si excluyes \"manager\", bloquearás \"Project Manager\" a menos que uses lógica extra.\n];\n// 3. FILTRO DE UBICACIÓN (Opcional)\nconst validLocations = ['remote', 'remoto', 'valencia', 'spain', 'españa'];\n// --- LÓGICA DE PROCESAMIENTO ---\nconst filteredJobs = allJobs.filter(job => {\n    // Normalizamos texto a minúsculas para comparar\n    const title = (job.title || \"\").toLowerCase();\n    const snippet = (job.snippet || \"\").toLowerCase();\n    const location = (job.location || \"\").toLowerCase();\n    // Buscamos en título y descripción  \n    const fullText = title + \" \" + snippet; \n    // A. CHEQUEO DE EXCLUSIÓN (Blacklist)\n    // Si contiene alguna palabra prohibida en el TÍTULO, se descarta.\n    const hasExcluded = excludedKeywords.some(word => title.includes(word.toLowerCase()));\n    if (hasExcluded) return false;\n    // B. CHEQUEO DE INCLUSIÓN (Whitelist)\n    // Debe contener al menos una palabra requerida en el TÍTULO o SNIPPET.\n    if (requiredKeywords.length > 0) {\n        const hasRequired = requiredKeywords.some(word => fullText.includes(word.toLowerCase()));\n        if (!hasRequired) return false;\n    }\n    // C. CHEQUEO DE UBICACIÓN\n    // Si quieres ser estricto con la ubicación, descomenta las siguientes líneas:\n    /*\n    const isLocationValid = validLocations.some(loc => location.includes(loc));\n    const isRemoteInText = fullText.includes('remote') || fullText.includes('remoto');\n    if (!isLocationValid && !isRemoteInText) return false;\n    */\n    return true; // Pasó todos los filtros\n});\n// Devolvemos items individuales\nreturn filteredJobs.map(job => ({ json: job }));"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                -688,
+                272
+            ],
+            "id": "718dd06f-94e3-49d6-b576-4dece4774531",
+            "name": "Keywords filter for Ireland"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://jooble.org/api/JOOBLE_API_KEY",
+                "sendHeaders": true,
+                "specifyHeaders": "json",
+                "jsonHeaders": "{\n  \"Content-Type\": \"application/json\",\n  \"User-Agent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36\"\n}",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "{\n  \"keywords\": \"AI, cloud, devops, data\",\n  \"location\": \"Spain\"\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                -848,
+                -128
+            ],
+            "id": "e7ac99cc-80fb-4053-862d-067247913be4",
+            "name": "REQ Spain"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://jooble.org/api/JOOBLE_API_KEY",
+                "sendHeaders": true,
+                "specifyHeaders": "json",
+                "jsonHeaders": "{\n  \"Content-Type\": \"application/json\",\n  \"User-Agent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36\"\n}",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "{\n  \"keywords\": \"AI, cloud, devops, data\",\n  \"location\": \"Germany\"\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                -848,
+                64
+            ],
+            "id": "db16f488-c88d-4e4d-a0f3-e24a72715d2e",
+            "name": "REQ Germany"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://jooble.org/api/JOOBLE_API_KEY",
+                "sendHeaders": true,
+                "specifyHeaders": "json",
+                "jsonHeaders": "{\n  \"Content-Type\": \"application/json\",\n  \"User-Agent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36\"\n}",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "{\n  \"keywords\": \"AI, cloud, devops, data\",\n  \"location\": \"Ireland\"\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                -848,
+                272
+            ],
+            "id": "6c645426-f3c6-4a62-8529-237cd8c1113e",
+            "name": "REQ Ireland"
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "triggerAtHour": 12,
+                            "triggerAtMinute": 5
+                        }
+                    ]
+                }
+            },
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.2,
+            "position": [
+                -1248,
+                -96
+            ],
+            "id": "04105ed1-c108-47e4-8465-cf607bad7e43",
+            "name": "Once a day Trigger"
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "7f692bf0-9b9e-44e0-9043-b16a2bc8ff36",
+                            "name": "output",
+                            "value": "={{ $json.output }}",
+                            "type": "object"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                656,
+                80
+            ],
+            "id": "e983d699-faf8-44fa-b11d-f5003798e3d6",
+            "name": "Unnest"
+        },
+        {
+            "parameters": {
+                "mode": "runOnceForEachItem",
+                "jsCode": "const originalData = $('Ofertas').item.json; \nconst aiRaw = $input.item.json.output || $input.item.json;\n\nreturn {\n    ...originalData,\n    ai_analysis: aiRaw.analysis,\n    // Aquí seleccionamos SOLO el array de 'required' para que quede limpio en Mongo\n    ai_tech_stack: aiRaw.tech_stack.required \n}"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                816,
+                80
+            ],
+            "id": "465341d6-6109-4496-9fec-a57f784baf8a",
+            "name": "Enrich Item with AI analysis"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "strict",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "id": "0c5f05ea-2784-445e-a826-39a1bdb2cee2",
+                            "leftValue": "={{ $json.ai_analysis.score }}",
+                            "rightValue": 60,
+                            "operator": {
+                                "type": "number",
+                                "operation": "gt"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.2,
+            "position": [
+                1136,
+                80
+            ],
+            "id": "9846b073-619a-4735-8070-6d8bdd491544",
+            "name": "60% match IF"
+        },
+        {
+            "parameters": {
+                "chatId": "TELEGRAM_CHAT_ID",
+                "text": "=🚀 <b>Nueva Oferta Detectada</b>\n\n<b>{{ $json.title }}</b>\n🏢 {{ $json.company }} | 📍 {{ $json.location }}\n\n📊 <i>Análisis IA</i>\n<b>Score:</b> {{ $json.ai_analysis.score }}/100\n<b>Nivel:</b> {{ $json.ai_analysis.seniority }}\n<b>Veredicto:</b> {{ $json.ai_analysis.reasoning }}\n\n🛠 <b>Stack:</b> <code>{{ $json.ai_tech_stack.join(', ') }}</code>\n\n🔗 <a href=\"{{ $json.link }}\">Ver Oferta en Jooble</a>",
+                "additionalFields": {
+                    "parse_mode": "HTML"
+                }
+            },
+            "type": "n8n-nodes-base.telegram",
+            "typeVersion": 1.2,
+            "position": [
+                1360,
+                64
+            ],
+            "id": "7f31a558-9e2a-4c4c-a9e2-4e19ac39e758",
+            "name": "Send offers to my bot",
+            "webhookId": "8a5f049d-4de3-4254-8eca-532194b97b54",
+            "credentials": {
+                "telegramApi": {
+                    "id": "YW2xHCVYDxLR6mOr",
+                    "name": "job_offers_n8n_bot"
+                }
+            }
+        }
+    ],
+    "pinData": {},
+    "connections": {
+        "When clicking ‘Execute workflow’": {
+            "main": [
+                [
+                    {
+                        "node": "REQ Spain",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "REQ Germany",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "REQ Ireland",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Merge": {
+            "main": [
+                [
+                    {
+                        "node": "Ofertas",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Google Gemini Chat Model": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Basic LLM Chain",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Basic LLM Chain": {
+            "main": [
+                [
+                    {
+                        "node": "Unnest",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Structured Output Parser": {
+            "ai_outputParser": [
+                [
+                    {
+                        "node": "Basic LLM Chain",
+                        "type": "ai_outputParser",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Ofertas": {
+            "main": [
+                [
+                    {
+                        "node": "Find existing jobs",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Filter existing jobs",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Find and update documents": {
+            "main": [
+                [
+                    {
+                        "node": "60% match IF",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Find existing jobs": {
+            "main": [
+                [
+                    {
+                        "node": "Filter existing jobs",
+                        "type": "main",
+                        "index": 1
+                    }
+                ]
+            ]
+        },
+        "Filter existing jobs": {
+            "main": [
+                [
+                    {
+                        "node": "Basic LLM Chain",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Keywords filter for Spain": {
+            "main": [
+                [
+                    {
+                        "node": "Merge",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Keywords filter for Germany": {
+            "main": [
+                [
+                    {
+                        "node": "Merge",
+                        "type": "main",
+                        "index": 1
+                    }
+                ]
+            ]
+        },
+        "Keywords filter for Ireland": {
+            "main": [
+                [
+                    {
+                        "node": "Merge",
+                        "type": "main",
+                        "index": 2
+                    }
+                ]
+            ]
+        },
+        "REQ Spain": {
+            "main": [
+                [
+                    {
+                        "node": "Keywords filter for Spain",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "REQ Germany": {
+            "main": [
+                [
+                    {
+                        "node": "Keywords filter for Germany",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "REQ Ireland": {
+            "main": [
+                [
+                    {
+                        "node": "Keywords filter for Ireland",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Once a day Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "REQ Spain",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "REQ Germany",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "REQ Ireland",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Unnest": {
+            "main": [
+                [
+                    {
+                        "node": "Enrich Item with AI analysis",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Enrich Item with AI analysis": {
+            "main": [
+                [
+                    {
+                        "node": "Find and update documents",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "60% match IF": {
+            "main": [
+                [
+                    {
+                        "node": "Send offers to my bot",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": true,
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "versionId": "a53af2a5-0c6a-4526-9620-3a851bfef4e1",
+    "meta": {
+        "templateCredsSetupCompleted": true,
+        "instanceId": "20a6cde3cb502505122d3b04bc6132ab43fee8ce4bebf85cf96c885f97966ddb"
+    },
+    "id": "fS80M6goBMhj8pbG",
+    "tags": []
+}
