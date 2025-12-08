@@ -183,3 +183,28 @@ Ahora que **todas** las ofertas están guardadas en MongoDB (para evitar duplica
 
 🔗 <a href="{{ $json.link }}">Ver Oferta en Jooble</a>
 ```
+
+## 6. Generación de Cover Letter (Nuevo)
+Para las ofertas que realmente valen la pena (Score >= 70), usamos un segundo modelo más potente (**Gemini 2.5 Pro**) para redactar una carta de presentación personalizada.
+
+**Configuración del Nodo "Cover Letter AI creator":**
+*   **Model:** Gemini 2.5 Pro (o el modelo más capaz disponible).
+*   **Prompt:**
+
+```markdown
+Generate a short, punchy cover letter in English for this job offer. Plain text. Keep it under 200 words. 
+My profile:
+[INSERT YOUR PROFILE JSON HERE]
+(See 'prompt_for_profile_with_AI.md' in the repository for instructions on how to generate this anonymous profile)
+
+YOUR TASK: Write a cover letter that highlights my fit for this specific role based on the job description below.
+- Focus on "Fast Delivery" and "AI Adaptability".
+- Mention relevant stack from my profile that matches their requirements.
+```
+
+## Configuración de Modelos en n8n
+El flujo ahora utiliza dos modelos distintos para optimizar costes y calidad:
+
+1.  **Gemini 2.0 Flash Lite:** Usado en el nodo **"Basic LLM Chain"** para el análisis inicial y filtrado. Es rápido y económico.
+2.  **Gemini 2.5 Pro:** Usado en el nodo **"Cover Letter AI creator"** para la generación de texto creativo de alta calidad.
+

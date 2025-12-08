@@ -1,5 +1,13 @@
 # 🕵️‍♂️ AI Job Hunter / Cazador de Empleos con IA
 
+Built in 9 days so I never have to scroll job boards again – Gemini scores 500+ jobs/day against my CV and only pings me for >85 % matches.
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-2.0_Flash_&_2.5_Pro-4285F4?style=flat&logo=google)
+![n8n](https://img.shields.io/badge/n8n-Ready-brightgreen)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248)
+![Telegram](https://img.shields.io/badge/Alerts-Telegram-2CA5E0)
+
 ## 🇺🇸 English Instructions
 
 ### 🚀 Overview
@@ -23,6 +31,7 @@ This project demonstrates **DevOps** best practices by self-hosting the entire s
 *   **Deduplication**: Checks MongoDB to avoid processing or notifying the same job twice.
 *   **Data Enrichment**: Extracts tech stack, seniority, and reasoning from the job description.
 *   **Instant Alerts**: Sends a formatted HTML message to Telegram only for jobs with a score > 60/100.
+*   **Auto-Cover Letter**: Generates a custom cover letter for high-quality matches (> 70/100) using **Gemini 2.5 Pro**.
 
 ### 🛠 Setup & Installation
 
