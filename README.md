@@ -31,7 +31,7 @@ This project demonstrates **DevOps** best practices by self-hosting the entire s
 *   **Deduplication**: Checks MongoDB to avoid processing or notifying the same job twice.
 *   **Data Enrichment**: Extracts tech stack, seniority, and reasoning from the job description.
 *   **Instant Alerts**: Sends a formatted HTML message to Telegram only for jobs with a score > 60/100.
-*   **Auto-Cover Letter**: Generates a custom cover letter for high-quality matches (> 70/100) using **Gemini 2.5 Pro**.
+*   **Auto-Cover Letter**: Generates a custom cover letter for high-quality matches (>= 70/100) using **Gemini 2.5 Pro**.
 
 ### 🛠 Setup & Installation
 
@@ -80,6 +80,7 @@ Este proyecto demuestra buenas prácticas de **DevOps** mediante el auto-alojami
 *   **Deduplicación**: Verifica en MongoDB para evitar procesar o notificar la misma oferta dos veces.
 *   **Enriquecimiento de Datos**: Extrae el stack tecnológico, seniority y razonamiento de la descripción.
 *   **Alertas Instantáneas**: Envía un mensaje HTML formateado a Telegram solo para ofertas con un puntaje > 60/100.
+*   **Auto-Cover Letter**: Genera una carta de presentación personalizada para ofertas de alta calidad (>= 70/100) usando **Gemini 2.5 Pro**.
 
 ### 🛠 Configuración e Instalación
 
